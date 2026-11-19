@@ -1,79 +1,75 @@
 # Charging Station Management API
 
-A modern REST API built with Node.js, Express, and MongoDB for managing electric vehicle charging stations with user authentication and geospatial features.
+A REST API built with Node.js, Express and MongoDB for managing electric
+vehicle charging stations, with user authentication and geospatial queries.
 
-## 🚀 Features
+## Features
 
-- **Authentication & Authorization**
+- **Authentication and authorisation**
 
   - JWT-based authentication
   - User registration and login
   - Protected routes
-  - Role-based access control
+  - User/admin role field
 
-- **Charging Station Management**
+- **Charging station management**
 
   - CRUD operations for charging stations
   - Geospatial queries (find nearby stations)
-  - Advanced filtering and search
+  - Filtering by status, connector type, power and text search
   - Status management (Active/Inactive/Maintenance)
 
-- **Security & Performance**
+- **Security**
 
   - Rate limiting
-  - Input validation
-  - Error handling
+  - Input validation with express-validator
+  - Centralised error handling
   - CORS configuration
   - Helmet security middleware
 
-- **Database Features**
+- **Database**
+
   - MongoDB with Mongoose ODM
   - GeoJSON support for locations
-  - Indexing for performance
-  - Soft delete functionality
+  - Indexes on location, status, connector type and power
 
-## 🛠️ Technologies
+## Technologies
 
 - **Runtime**: Node.js
-- **Framework**: Express.js
+- **Framework**: Express
 - **Database**: MongoDB with Mongoose
-- **Authentication**: JWT (JSON Web Tokens)
+- **Authentication**: JWT (JSON Web Tokens, 7-day expiry)
 - **Validation**: express-validator
-- **Security**: Helmet, CORS, Rate limiting
-- **Password Hashing**: bcryptjs
+- **Security**: Helmet, CORS, express-rate-limit
+- **Password hashing**: bcryptjs
 
-## 📋 Prerequisites
+## Prerequisites
 
-- Node.js (v14 or higher)
+- Node.js 18 or higher
 - MongoDB (local installation or MongoDB Atlas)
-- npm or yarn
+- npm
 
-## 🔧 Installation
+## Installation
 
-1. **Clone the repository and navigate to backend**
+1. Install dependencies
 
    ```bash
    cd backend
-   ```
-
-2. **Install dependencies**
-
-   ```bash
    npm install
    ```
 
-3. **Environment Setup**
+2. Environment setup
 
    ```bash
    cp .env.example .env
    ```
 
-4. **Configure environment variables in `.env`**
+3. Configure environment variables in `.env`
 
    ```env
    # Server Configuration
    NODE_ENV=development
-   PORT=5001
+   PORT=5002
 
    # Database Configuration
    MONGODB_URI=mongodb://localhost:27017/charging-stations
@@ -94,7 +90,7 @@ A modern REST API built with Node.js, Express, and MongoDB for managing electric
    MAPBOX_ACCESS_TOKEN=your-mapbox-token
    ```
 
-5. **Start MongoDB** (if using local installation)
+4. Start MongoDB (if using a local installation)
 
    ```bash
    # macOS with Homebrew
@@ -104,7 +100,7 @@ A modern REST API built with Node.js, Express, and MongoDB for managing electric
    mongod
    ```
 
-6. **Start the server**
+5. Start the server
 
    ```bash
    # Development mode with auto-reload
@@ -114,132 +110,54 @@ A modern REST API built with Node.js, Express, and MongoDB for managing electric
    npm start
    ```
 
-## 🧪 Testing
+## API endpoints
 
-Run the comprehensive API test suite:
+All station and preference routes require
+`Authorization: Bearer <jwt-token>`.
 
-```bash
-# Make sure the server is running first
-npm run dev
+### Authentication
 
-# In another terminal, run tests
-node test-api.js
-```
+| Method | Endpoint             | Description          |
+| ------ | -------------------- | -------------------- |
+| POST   | `/api/auth/register` | Create an account    |
+| POST   | `/api/auth/login`    | Log in, returns JWT  |
+| GET    | `/api/auth/me`       | Current user profile |
 
-## 📚 API Documentation
+### Charging stations
 
-### Authentication Endpoints
+| Method | Endpoint            | Description            |
+| ------ | ------------------- | ---------------------- |
+| GET    | `/api/stations`     | List stations          |
+| GET    | `/api/stations/:id` | Single station         |
+| POST   | `/api/stations`     | Create a station       |
+| PUT    | `/api/stations/:id` | Update a station       |
+| DELETE | `/api/stations/:id` | Delete a station       |
 
-#### Register User
+`GET /api/stations` accepts `page`, `limit`, `status`, `connectorType`,
+`minPower`, `maxPower`, `lat`, `lng`, `radius` (km) and `search`.
 
-```http
-POST /api/auth/register
-Content-Type: application/json
-
-{
-  "name": "John Doe",
-  "email": "john@example.com",
-  "password": "SecurePass123"
-}
-```
-
-#### Login User
+Example: find stations within 10 km of a point:
 
 ```http
-POST /api/auth/login
-Content-Type: application/json
-
-{
-  "email": "john@example.com",
-  "password": "SecurePass123"
-}
+GET /api/stations?lat=37.7749&lng=-122.4194&radius=10
 ```
 
-#### Get Current User
+### User preferences
 
-```http
-GET /api/auth/me
-Authorization: Bearer <jwt-token>
-```
+| Method | Endpoint           | Description         |
+| ------ | ------------------ | ------------------- |
+| GET    | `/api/preferences` | Read preferences    |
+| PUT    | `/api/preferences` | Update preferences  |
 
-### Charging Station Endpoints
-
-#### Get All Stations
-
-```http
-GET /api/stations?page=1&limit=10&status=Active&lat=37.7749&lng=-122.4194&radius=10
-Authorization: Bearer <jwt-token>
-```
-
-Query Parameters:
-
-- `page`: Page number (default: 1)
-- `limit`: Items per page (default: 10)
-- `status`: Filter by status (Active/Inactive/Maintenance)
-- `connectorType`: Filter by connector type
-- `minPower`: Minimum power output
-- `maxPower`: Maximum power output
-- `lat`, `lng`, `radius`: Geospatial search (radius in km)
-- `search`: Text search in name, address, description
-
-#### Get Single Station
-
-```http
-GET /api/stations/:id
-Authorization: Bearer <jwt-token>
-```
-
-#### Create Station
-
-```http
-POST /api/stations
-Authorization: Bearer <jwt-token>
-Content-Type: application/json
-
-{
-  "name": "Tesla Supercharger Downtown",
-  "location": {
-    "coordinates": [-122.4194, 37.7749],
-    "address": "123 Main St, San Francisco, CA"
-  },
-  "status": "Active",
-  "powerOutput": 250,
-  "connectorType": "Tesla Supercharger",
-  "price": 0.28,
-  "description": "Fast charging in downtown SF",
-  "amenities": ["WiFi", "Restroom", "Shopping"]
-}
-```
-
-#### Update Station
-
-```http
-PUT /api/stations/:id
-Authorization: Bearer <jwt-token>
-Content-Type: application/json
-
-{
-  "status": "Maintenance",
-  "powerOutput": 300
-}
-```
-
-#### Delete Station
-
-```http
-DELETE /api/stations/:id
-Authorization: Bearer <jwt-token>
-```
-
-### Health Check
+### Health check
 
 ```http
 GET /api/health
 ```
 
-## 📊 Data Models
+## Data models
 
-### User Model
+### User
 
 ```javascript
 {
@@ -252,7 +170,7 @@ GET /api/health
 }
 ```
 
-### Charging Station Model
+### Charging station
 
 ```javascript
 {
@@ -263,9 +181,9 @@ GET /api/health
     address: String (required, max 200 chars)
   },
   status: String (enum: ['Active', 'Inactive', 'Maintenance']),
-  powerOutput: Number (required, 1-500 kW),
+  powerOutput: Number (required, kW),
   connectorType: String (enum: ['Type 1', 'Type 2', 'CCS', 'CHAdeMO', 'Tesla Supercharger']),
-  price: Number (required, min 0),
+  price: Number (required, per kWh),
   description: String (max 500 chars),
   amenities: [String] (enum: ['WiFi', 'Restroom', 'Restaurant', 'Shopping', 'Parking', 'Covered', '24/7']),
   operatingHours: Object,
@@ -275,111 +193,24 @@ GET /api/health
 }
 ```
 
-## 🔒 Security Features
+## Geospatial features
 
-- **JWT Authentication**: Secure token-based authentication
-- **Password Hashing**: bcrypt with salt rounds
-- **Rate Limiting**: Prevents API abuse
-- **Input Validation**: Comprehensive validation with express-validator
-- **CORS**: Configurable cross-origin resource sharing
-- **Helmet**: Security headers
-- **Error Handling**: Secure error responses
+- `2dsphere` index on `location` for proximity queries
+- Radius filtering in kilometres via `lat`, `lng` and `radius`
+- GeoJSON Point format for coordinates
 
-## 🌍 Geospatial Features
-
-The API supports advanced geospatial queries:
-
-- **2dsphere indexing** for efficient location queries
-- **$near operator** for finding nearby stations
-- **Distance-based filtering** with radius parameter
-- **GeoJSON Point** format for coordinates
-
-Example: Find stations within 10km of coordinates:
-
-```http
-GET /api/stations?lat=37.7749&lng=-122.4194&radius=10
-```
-
-## 🚦 Response Format
-
-### Success Response
-
-```json
-{
-  "message": "Success message",
-  "data": {},
-  "token": "jwt-token" // (for auth endpoints)
-}
-```
-
-### Error Response
-
-```json
-{
-  "message": "Error description",
-  "errors": [] // (validation errors if applicable)
-}
-```
-
-## 📈 Performance Optimizations
-
-- Database indexing on frequently queried fields
-- Pagination for large datasets
-- Efficient geospatial queries
-- Connection pooling with Mongoose
-- Request rate limiting
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-1. **MongoDB Connection Error**
-
-   - Ensure MongoDB is running
-   - Check MONGODB_URI in .env file
-   - Verify network connectivity for Atlas
-
-2. **JWT Token Invalid**
-
-   - Check JWT_SECRET in .env
-   - Ensure token is sent in Authorization header
-   - Verify token hasn't expired
-
-3. **Validation Errors**
-   - Check request body format
-   - Ensure required fields are provided
-   - Verify data types match schema
-
-## 📝 Development
-
-### Adding New Features
-
-1. Create model in `src/models/`
-2. Add controller in `src/controllers/`
-3. Define routes in `src/routes/`
-4. Add validation middleware
-5. Update tests
-
-### Code Structure
+## Project structure
 
 ```
 src/
-├── config/          # Database and other configurations
-├── controllers/     # Business logic
-├── middleware/      # Custom middleware
-├── models/         # Database models
-├── routes/         # API routes
-└── utils/          # Utility functions
+├── config/          # Database connection
+├── controllers/     # Route handlers
+├── middleware/      # Auth and error handling
+├── models/          # Mongoose schemas
+├── routes/          # API endpoint definitions
+└── utils/           # Token helpers
 ```
 
-## 🤝 Contributing
+## License
 
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create a Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License.
+Apache-2.0 - see [LICENSE](../LICENSE) and [NOTICE](../NOTICE).
