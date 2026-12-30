@@ -1,5 +1,7 @@
 # Charging Station Management System
 
+<img src="frontend/src/assets/logo.svg" width="110" alt="Charging station application logo">
+
 A full-stack web application for managing and discovering electric vehicle
 charging stations, with an interactive map and geospatial search.
 
@@ -180,6 +182,10 @@ indexes `location` with `2dsphere` and adds single-field indexes on `status`,
 `connectorType` and `powerOutput`. Users carry `name`, unique `email`, a
 bcrypt-hashed `password`, a `role` of `user` or `admin` and a `preferences`
 object.
+
+## Development boundary
+
+The repository provides local application and API code; it does not establish a configured production MongoDB or Mapbox account. Use synthetic station and user records, and test account rules and writes against your own development services. Report security issues privately through [SECURITY.md](SECURITY.md).
 
 ## License
 
